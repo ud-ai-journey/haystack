@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    ``CSVToDocument`` in ``row`` mode no longer drops values when the CSV header repeats a column name. The last column
+    keeps the name, and earlier ones are stored with a numeric suffix, such as ``price_1``.

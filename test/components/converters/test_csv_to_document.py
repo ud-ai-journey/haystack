@@ -205,6 +205,16 @@ class TestCSVToDocument:
         with pytest.raises(ValueError):
             CSVToDocument(quotechar='""')
 
+    def test_row_mode_keeps_values_of_repeated_columns(self):
+        bytestream = ByteStream(data=b"text,price,price,price_1\nshoe,10,99,taken\n")
+
+        docs = CSVToDocument(conversion_mode="row").run(sources=[bytestream], content_column="text")["documents"]
+
+        assert docs[0].content == "shoe"
+        assert docs[0].meta["price"] == "99"
+        assert docs[0].meta["price_2"] == "10"
+        assert docs[0].meta["price_1"] == "taken"
+
     def test_row_mode_large_file_warns(self, caplog, monkeypatch):
         # Make the threshold tiny so the warning always triggers.
         import haystack.components.converters.csv as csv_mod

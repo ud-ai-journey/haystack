@@ -5,6 +5,8 @@
 import csv
 import io
 import os
+from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Literal
 
@@ -194,6 +196,7 @@ class CSVToDocument:
                     f"CSVToDocument(row): content_column='{content_column}' not found in header "
                     f"for {source}. Available columns: {header}"
                 )
+            reader.fieldnames = self._name_repeated_columns(header)
 
             # Build documents; if a row processing fails, raise immediately (no skip)
             for i, row in enumerate(reader):
@@ -211,6 +214,29 @@ class CSVToDocument:
     def _safe_value(self, value: Any) -> str:
         """Normalize CSV cell values: None -> '', everything -> str."""
         return "" if value is None else str(value)
+
+    def _name_repeated_columns(self, header: Sequence[str]) -> list[str]:
+        """
+        Give repeated column names distinct keys, because ``csv.DictReader`` keeps only one value per name.
+
+        The last column with a given name keeps it. Earlier ones get a numeric suffix.
+
+        :param header: Column names as read from the CSV header.
+        :returns: Column names in the same order, with non-empty names made unique.
+        """
+        names = list(header)
+        taken = set(header)
+        remaining = Counter(header)
+        for index, name in enumerate(header):
+            remaining[name] -= 1
+            if not name or not remaining[name]:
+                continue
+            suffix = 1
+            while f"{name}_{suffix}" in taken:
+                suffix += 1
+            names[index] = f"{name}_{suffix}"
+            taken.add(names[index])
+        return names
 
     def _build_document_from_row(
         self, row: dict[str, Any], base_meta: dict[str, Any], row_index: int, content_column: str
